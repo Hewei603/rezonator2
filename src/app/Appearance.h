@@ -6,6 +6,7 @@
 #include <QMap>
 
 QT_BEGIN_NAMESPACE
+class QApplication;
 class QLabel;
 class QWidget;
 class QTabWidget;
@@ -71,19 +72,21 @@ QToolBar* makeToolbar(std::initializer_list<QObject*> items, const QString& help
 /// Preferred fixed width of unit selector combo boxes
 inline int unitsSelectorWidth() { return 63; }
 
-inline QString globalParamColorHtml() { return QStringLiteral("#000080"); }
+QString globalParamColorHtml();
 
 // These are theme colors, have to be in sync with app.qss
 // TODO: Need a way to extract them from there automatically
-inline QColor baseColor() { return QColor(0xdadbde); }
-inline QColor selectionColor() { return QColor("steelBlue"); }
-inline QColor lightSelectionColor() { return QColor(0x9db4c5); }
-inline QColor textColor() { return QColor(0x222222); }
-inline QColor mutedTextColor() { return QColor(0x777788); }
-inline QColor paperColor() { return QColor(0xffffff); }
-inline QColor midPaperColor() { return QColor(0xf6f6f8); }
-inline QColor darkPaperColor() { return QColor(0xeaebee); }
-inline QColor yellowPaperColor() { return QColor(0xffffdc); }
+QColor baseColor();
+QColor selectionColor();
+QColor lightSelectionColor();
+QColor textColor();
+QColor mutedTextColor();
+QColor paperColor();
+QColor midPaperColor();
+QColor darkPaperColor();
+QColor yellowPaperColor();
+
+void applyAppTheme(QApplication* app);
 
 void setFocusedBackground(QWidget *w, bool focused);
 

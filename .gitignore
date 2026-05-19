@@ -12,6 +12,14 @@ bin/assistant*
 bin/python*
 bin/*.dll
 bin/lib
+bin/bearer/
+bin/iconengines/
+bin/imageformats/
+bin/platforms/
+bin/printsupport/
+bin/sqldrivers/
+bin/styles/
+bin/translations/
 *.autosave
 *.user*
 *.exe
@@ -34,6 +42,7 @@ help/_build
 help/node_modules
 help/package-lock.json
 .qtc_clangd
+.qtcreator/
 *.o
 moc_*
 qrc_*

@@ -16,6 +16,10 @@
 
 #include <QLabel>
 #include <QCheckBox>
+#include <QFile>
+#include <QFileDialog>
+#include <QTextStream>
+#include <QClipboard>
 
 using namespace Ori::Dlg;
 using namespace Ori::Layouts;
@@ -260,6 +264,31 @@ void exportGraphsData(FunctionGraphSet* graphs, QCPGraph* selectedGraph)
 
         exportGraphsData(graphs, selectedGraph, params);
     }
+}
+
+void exportGraphsDataToFile(FunctionGraphSet* graphs, QCPGraph* selectedGraph)
+{
+    exportGraphsData(graphs, selectedGraph);
+
+    auto text = qApp->clipboard()->text();
+    if (text.isEmpty()) return;
+
+    auto fileName = QFileDialog::getSaveFileName(qApp->activeWindow(),
+        qApp->translate("exportGraphsData", "Export Graphs Data"),
+        QString(),
+        qApp->translate("exportGraphsData", "CSV Files (*.csv);;Text Files (*.txt);;All Files (*)"));
+    if (fileName.isEmpty()) return;
+
+    QFile file(fileName);
+    if (!file.open(QFile::WriteOnly | QFile::Text))
+    {
+        Ori::Dlg::error(qApp->translate("exportGraphsData", "Unable to open file for writing: %1").arg(file.errorString()));
+        return;
+    }
+
+    QTextStream stream(&file);
+    stream << text;
+    file.close();
 }
 
 //------------------------------------------------------------------------------

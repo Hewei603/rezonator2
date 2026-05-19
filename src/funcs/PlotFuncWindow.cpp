@@ -44,6 +44,11 @@ PlotFuncWindow::PlotFuncWindow(PlotFunction *func) : SchemaMdiChild(func->schema
 {
     setTitleAndIcon(FuncWindowHelpers::makeWindowTitle(func), function()->iconPath());
 
+    _debounceTimer = new QTimer(this);
+    _debounceTimer->setSingleShot(true);
+    _debounceTimer->setInterval(200);
+    connect(_debounceTimer, &QTimer::timeout, this, QOverload<>::of(&PlotFuncWindow::update));
+
     createContent();
     createActions();
     createMenuBar();
@@ -113,6 +118,7 @@ void PlotFuncWindow::createActions()
     actnCopyGraphDataCurSegment = action(tr("Copy Graph Data (this segment)"), this, SLOT(copyGraphData()), ":/toolbar/copy_table");
     actnCopyGraphDataAllSegments = action(tr("Copy Graph Data (all segments)"), this, SLOT(copyGraphDataAllSegments()), ":/toolbar/copy_table");
     actnCopyGraphDataWithParams = action(tr("Copy Graph Data..."), this, SLOT(copyGraphDataWithParams()), ":/toolbar/copy_table");
+    actnExportGraphDataToFile = action(tr("Export Graph Data..."), this, SLOT(exportGraphDataToFile()), ":/toolbar/copy_table");
     actnCopyPlotImage = action(tr("Copy Plot Image"), this, SLOT(copyPlotImage()), ":/toolbar/copy_img");
     actnCopyFormatFromSelection = action(tr("Copy Format"), this, SLOT(copyFormatFromSelection()), ":/toolbar/copy_fmt");
     actnPasteFormatToSelection = action(tr("Paste Format"), this, SLOT(pasteFormatToSelection()), ":/toolbar/paste_fmt");
@@ -384,6 +390,7 @@ QList<BasicMdiChild::MenuItem> PlotFuncWindow::menuItems_Edit()
 {
     return editMenuItems()
             << actnCopyGraphDataWithParams
+            << actnExportGraphDataToFile
             << actnCopyPlotImage
             << BasicMdiChild::MenuItem()
             // << actnCopyFormatFromSelection
@@ -844,6 +851,11 @@ void PlotFuncWindow::copyPlotImage()
 void PlotFuncWindow::copyGraphDataWithParams()
 {
     PlotHelpers::exportGraphsData(_graphs, _plot->selectedGraph());
+}
+
+void PlotFuncWindow::exportGraphDataToFile()
+{
+    PlotHelpers::exportGraphsDataToFile(_graphs, _plot->selectedGraph());
 }
 
 void PlotFuncWindow::graphsMenuAboutToShow()

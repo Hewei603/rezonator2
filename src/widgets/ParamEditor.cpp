@@ -19,6 +19,8 @@
 #include <QLabel>
 #include <QMenu>
 #include <QRegularExpression>
+#include <QSignalBlocker>
+#include <QSlider>
 
 //------------------------------------------------------------------------------
 //                                ValueEdit
@@ -242,9 +244,14 @@ ParamEditor::ParamEditor(Options opts) : QWidget(),
     if (paramLabel.isEmpty())
         paramLabel = _param->alias();
 
-    auto layout = new QHBoxLayout(this);
+    auto mainLayout = new QVBoxLayout(this);
+    mainLayout->setContentsMargins(0, 0, 0, 0);
+    mainLayout->setSpacing(2);
+
+    auto layout = new QHBoxLayout;
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
+    mainLayout->addLayout(layout);
 
     if (opts.showName)
     {
@@ -301,6 +308,13 @@ ParamEditor::ParamEditor(Options opts) : QWidget(),
         layout->addWidget(opts.auxControl);
     }
 
+    _slider = new QSlider(Qt::Horizontal);
+    _slider->setRange(0, 1000);
+    _slider->setSingleStep(1);
+    _slider->setPageStep(50);
+    _slider->setToolTip(tr("Drag to edit the parameter in real time"));
+    mainLayout->addWidget(_slider);
+
     // make some room around widgets to make highlighting visible
     int hs = def_spacing / 2 + 1;
     setContentsMargins(def_spacing, hs, hs, hs);
@@ -312,7 +326,12 @@ ParamEditor::ParamEditor(Options opts) : QWidget(),
 
     connect(_valueEditor, &ValueEdit::focused, this, &ParamEditor::editorFocused);
     connect(_valueEditor, &ValueEdit::keyPressed, this, &ParamEditor::editorKeyPressed);
-    connect(_valueEditor, &ValueEdit::valueEdited, this, &ParamEditor::valueEdited);
+    connect(_valueEditor, &ValueEdit::valueEdited, this, [this](double value){
+        updateSliderRange();
+        updateSliderFromValue();
+        emit valueEdited(value);
+    });
+    connect(_slider, &QSlider::valueChanged, this, &ParamEditor::sliderValueChanged);
     connect(_unitsSelector, &UnitComboBox::focused, this, &ParamEditor::editorFocused);
     connect(_unitsSelector, &UnitComboBox::unitChanged, this, &ParamEditor::unitChangedRaw);
     if (_linkButton)
@@ -375,6 +394,8 @@ void ParamEditor::showValue(Z::Parameter *param, bool ignoreExpr)
         _valueEditor->indicateValidation(false);
     } else
         _valueEditor->indicateValidation(true);
+    updateSliderRange();
+    updateSliderFromValue();
 }
 
 void ParamEditor::setIsLinked(bool on)
@@ -391,6 +412,8 @@ void ParamEditor::setReadonly(bool valueOn, bool unitOn)
     }
     _valueEditor->setReadOnly(valueOn);
     _unitsSelector->setEnabled(!unitOn);
+    if (_slider)
+        _slider->setEnabled(!valueOn);
 }
 
 Z::Value ParamEditor::getValue() const
@@ -424,7 +447,23 @@ void ParamEditor::apply()
         qWarning() << "Parameter value should be verified before applying";
         return;
     }
-    
+
+    // Check bounds if set
+    if (_param->hasMin() && value.toSi() < _param->minSi())
+    {
+        Ori::Dlg::warning(tr("Value %1 is below minimum allowed value %2")
+            .arg(value.displayStr())
+            .arg(Z::Value(_param->minSi(), value.unit()).displayStr()));
+        return;
+    }
+    if (_param->hasMax() && value.toSi() > _param->maxSi())
+    {
+        Ori::Dlg::warning(tr("Value %1 exceeds maximum allowed value %2")
+            .arg(value.displayStr())
+            .arg(Z::Value(_param->maxSi(), value.unit()).displayStr()));
+        return;
+    }
+
     Z::ParamLink *oldLink = nullptr;
     Z::ParamLink *newLink = nullptr;
 
@@ -535,7 +574,55 @@ void ParamEditor::unitChangedRaw(Z::Unit unit)
     if (rescaleOnUnitChange)
         _param->setValue(_param->value().toUnit(unit));
 
+    updateSliderRange();
+    updateSliderFromValue();
     emit unitChanged(unit);
+}
+
+void ParamEditor::updateSliderRange()
+{
+    if (!_slider) return;
+
+    auto unit = _unitsSelector->selectedUnit();
+    if (_param->hasMin() && _param->hasMax() && _param->maxSi() > _param->minSi())
+    {
+        _sliderMin = unit->fromSi(_param->minSi());
+        _sliderMax = unit->fromSi(_param->maxSi());
+    }
+    else
+    {
+        const double value = _valueEditor->value();
+        const double span = qMax(qAbs(value), 1.0);
+        _sliderMin = value - span;
+        _sliderMax = value + span;
+    }
+
+    if (qFuzzyCompare(_sliderMin, _sliderMax))
+        _sliderMax = _sliderMin + 1.0;
+}
+
+void ParamEditor::updateSliderFromValue()
+{
+    if (!_slider || _updatingSlider || !_valueEditor->ok()) return;
+
+    updateSliderRange();
+    const double value = _valueEditor->value();
+    const double ratio = (value - _sliderMin) / (_sliderMax - _sliderMin);
+    const int sliderValue = qBound(0, qRound(ratio * _slider->maximum()), _slider->maximum());
+    QSignalBlocker blocker(_slider);
+    _slider->setValue(sliderValue);
+}
+
+void ParamEditor::sliderValueChanged(int value)
+{
+    if (!_slider || _updatingSlider || qFuzzyCompare(_sliderMin, _sliderMax)) return;
+
+    _updatingSlider = true;
+    const double ratio = double(value) / double(_slider->maximum());
+    const double editorValue = _sliderMin + (_sliderMax - _sliderMin) * ratio;
+    _valueEditor->setValue(editorValue);
+    _updatingSlider = false;
+    emit valueEdited(editorValue);
 }
 
 //------------------------------------------------------------------------------

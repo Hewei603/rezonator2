@@ -155,6 +155,9 @@ void SchemaParamsWindow::setParameterValue()
 
     auto globalParams = schema()->availableDependencySources();
     ParamEditorEx editor(param, schema()->formulas(), &globalParams);
+    connect(&editor, &ParamEditorEx::applied, this, [this]{
+        schema()->events().raise(SchemaEvents::RecalRequred, "Params window: live parameter value changed");
+    });
     bool ok = Ori::Dlg::Dialog(&editor, false)
                 .withTitle(tr("Set Value"))
                 .withIconPath(":/window_icons/parameter")

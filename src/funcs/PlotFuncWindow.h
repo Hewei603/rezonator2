@@ -6,6 +6,7 @@
 
 #include <QToolButton>
 #include <QPen>
+#include <QTimer>
 
 #ifdef Q_OS_LINUX
 #include <optional>
@@ -106,7 +107,13 @@ public:
     ElemDeletionReaction reactElemDeletion(const Elements&) override;
 
     // Implementation of SchemaListener
-    void recalcRequired(Schema*) override { update(); }
+    void recalcRequired(Schema*) override {
+        if (_debounceTimer) {
+            _debounceTimer->start();
+        } else {
+            update();
+        }
+    }
     void elementDeleting(Schema*, Element*) override;
     void globalParamDeleting(Schema*, Z::Parameter*) override;
     void elemParamDeleting(Z::Parameter*) override;
@@ -149,6 +156,7 @@ protected:
     bool _frozen = false;
     bool _exclusiveModeTS = false;
     bool _recalcWhenChangeModeTS = false;
+    QTimer* _debounceTimer = nullptr;
     UnitsMenu *_unitsMenuX, *_unitsMenuY;
     QMenu *menuPlot, *menuLimits, *menuFormat;
     QAction *actnShowT, *actnShowS, *actnShowFlippedTS,
@@ -157,7 +165,7 @@ protected:
         *actnZoomIn, *actnZoomOut, *actnZoomInX, *actnZoomOutX, *actnZoomInY, *actnZoomOutY,
         *actnUpdate, *actnUpdateParams, *actnShowRoundTrip, *actnFreeze, *actnFrozenInfo,
         *actnCopyGraphData, *actnCopyGraphDataCurSegment, *actnCopyGraphDataAllSegments, *actnCopyPlotImage,
-        *actnCopyGraphDataWithParams, *actnFormatX, *actnFormatY, *actnFormatTitle, *actnFormatLegend,
+        *actnCopyGraphDataWithParams, *actnExportGraphDataToFile, *actnFormatX, *actnFormatY, *actnFormatTitle, *actnFormatLegend,
         *actnToggleTitle, *actnToggleLegend, *actnCopyFormatFromSelection, *actnPasteFormatToSelection,
         *actnCopyPlotFormat, *actnPastePlotFormat, *actnSavePlotFormat, *actnLoadPlotFormat,
         *actnFormatCursor, *actnFormatGraphT, *actnFormatGraphS, *actnFormatGraph;
@@ -225,6 +233,7 @@ private slots:
     void copyGraphData();
     void copyGraphDataAllSegments();
     void copyGraphDataWithParams();
+    void exportGraphDataToFile();
     void copyFormatFromSelection();
     void pasteFormatToSelection();
     void copyPlotFormat();

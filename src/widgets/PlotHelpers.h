@@ -25,6 +25,7 @@ QCPL::GraphDataExportSettings makeExportSettings();
 void toClipboard(QCPGraph* graph);
 void toClipboard(const QVector<QCPGraph*>& graphs);
 void exportGraphsData(FunctionGraphSet* graphs, QCPGraph* selectedGraph);
+void exportGraphsDataToFile(FunctionGraphSet* graphs, QCPGraph* selectedGraph);
 
 struct FormatPenDlgProps
 {

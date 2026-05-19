@@ -44,10 +44,12 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 if(MSVC)
     add_compile_definitions(_SILENCE_STDEXT_ARR_ITERS_DEPRECATION_WARNING)
     add_compile_options(/wd4043)  # Disable STL4043 warning about stdext::checked_array_iterator
+    add_compile_options(/utf-8)
+    add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/FI${CMAKE_CURRENT_SOURCE_DIR}/src/compat/MsvcQt5Compat.h>)
 endif()
 
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Help PrintSupport Svg Widgets)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Help PrintSupport Svg Widgets)
+find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Help Network PrintSupport Svg Widgets)
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Help Network PrintSupport Svg Widgets)
 
 # Add Python
 set(Python3_FIND_REGISTRY NEVER)
@@ -164,6 +166,7 @@ set(PROJECT_SOURCES
     src/math/TableFunction.h src/math/TableFunction.cpp
     src/math/tinyexpr.h src/math/tinyexpr.c
     src/tests/test_AbcdCalculator.cpp
+    src/tests/test_GoldenCavities.cpp
     src/tests/test_Adjuster.cpp
     src/tests/test_BeamCalculator.cpp
     src/tests/test_Element.cpp
@@ -243,6 +246,7 @@ set(PROJECT_SOURCES
     src/windows/CustomCodeWindow.h src/windows/CustomCodeWindow.cpp
     src/windows/CustomElemsWindow.h src/windows/CustomElemsWindow.cpp
     src/windows/CustomFuncsWindow.h src/windows/CustomFuncsWindow.cpp
+    src/windows/DesignCheckWindow.h src/windows/DesignCheckWindow.cpp
     src/windows/ElementPropsDialog.h src/windows/ElementPropsDialog.cpp
     src/windows/ElementsCatalogDialog.h src/windows/ElementsCatalogDialog.cpp
     src/windows/ElemFormulaWindow.h src/windows/ElemFormulaWindow.cpp
@@ -256,6 +260,7 @@ set(PROJECT_SOURCES
     src/windows/PumpParamsDialog.h src/windows/PumpParamsDialog.cpp
     src/windows/PumpWindow.h src/windows/PumpWindow.cpp
     src/windows/RangeOperationsDialog.h src/windows/RangeOperationsDialog.cpp
+    src/windows/RezoAIWindow.h src/windows/RezoAIWindow.cpp
     src/windows/RezonatorDialog.h src/windows/RezonatorDialog.cpp
     src/windows/SchemaParamsWindow.h src/windows/SchemaParamsWindow.cpp
     src/windows/SchemaPropsDialog.h src/windows/SchemaPropsDialog.cpp
@@ -300,6 +305,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     lua
     Qt::Help
     Qt::PrintSupport
+    Qt::Network
     Qt::Svg
     Qt::Widgets
     Python3::Python

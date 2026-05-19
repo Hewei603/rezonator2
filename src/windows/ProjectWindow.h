@@ -75,11 +75,13 @@ private:
           *menuLangs, *menuUtils;
 
     QAction *actnFileNew, *actnFileOpen, *actnFileExit, *actnFileSave, *actnFileSaveCopy,
-            *actnFileSaveAs, *actnFileTripType, *actnFilePump, *actnFileLambda, *actnFileSummary,
+            *actnFileSaveAs, *actnFileExportJson, *actnFileTripType, *actnFilePump, *actnFileLambda, *actnFileSummary,
             *actnFileOpenExample, *actnFileProps, *actnFilePrint, *actnFilePrintPreview;
 
     QAction *actnEditCut, *actnEditCopy, *actnEditUndo, *actnEditRedo,
             *actnEditPaste, *actnEditSelectAll;
+
+    QAction *actnViewDarkTheme;
 
     QAction *actnFuncRoundTrip, *actnFuncStabMap, *actnFuncStabMap2d,
             *actnFuncRepRate, *actnFuncMatrixMult,
@@ -90,9 +92,9 @@ private:
     QAction *actnFuncCustomCode, *actnFuncCustomTable, *actnFuncCustomPlot;
 #endif
 
-    QAction  *actnToolsGaussCalc, *actnToolsCustomElems, *actnToolsCustomFuncs, *actnSettings,
-             *actnToolFlipSchema, *actnToolsCalc, *actnToolAdjust,
-             *actnToolGrinLens, *actnToolLensmaker, *actnToolIris;
+    QAction *actnToolsGaussCalc, *actnToolsCustomElems, *actnToolsCustomFuncs, *actnSettings,
+             *actnToolFlipSchema, *actnToolsCalc, *actnToolAdjust, *actnToolDesignCheck,
+             *actnToolRezoAI, *actnToolGrinLens, *actnToolLensmaker, *actnToolIris;
 
     QAction *actnWndClose, *actnWndCloseAll, *actnWndTile, *actnWndCascade,
             *actnWndSchema, *actnWndParams, *actnWndProtocol, *actnWndPumps,
@@ -140,9 +142,13 @@ private slots:
     void showPumpsWindow();
     void showMemosWindow();
     void showAdjustment();
+    void showDesignCheck();
+    void showRezoAI();
     void showHelp();
     void showLensmaker();
     void showIris();
+    void toggleDarkTheme(bool on);
+    void exportSchemaJson();
     void newCustomCodeWindow();
     void newGenericPlotWindow();
 

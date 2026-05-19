@@ -44,6 +44,15 @@ ParamEditorEx::ParamEditorEx(Z::Parameter *param, Z::Formulas *formulas, Z::Para
     opts.useExpression = true;
 
     _paramEditor = new ParamEditor(opts);
+    connect(_paramEditor, &ParamEditor::valueEdited, this, [this]{
+        if (_hasFormula) return;
+        apply();
+    });
+    connect(_paramEditor, &ParamEditor::unitChanged, this, [this](Z::Unit unit){
+        unitChanged(unit);
+        if (_hasFormula) return;
+        apply();
+    });
 
     connect(menu, &QMenu::aboutToHide, _paramEditor, &ParamEditor::focus);
 
@@ -98,7 +107,6 @@ void ParamEditorEx::createFormulaEditor()
     opts.globalParams = _globalParams;
     opts.formulas = _formulas;
     _formulaEditor = new FormulaEditor(opts);
-    connect(_paramEditor, &ParamEditor::unitChanged, this, &ParamEditorEx::unitChanged);
     qobject_cast<QVBoxLayout*>(layout())->insertWidget(ROW_CODE, _formulaEditor);
 }
 
@@ -153,6 +161,7 @@ void ParamEditorEx::apply()
         _param->setExpr(_tmpParam->expr());
         _param->setError(_tmpParam->error());
     }
+    emit applied();
 }
 
 void ParamEditorEx::focus()
@@ -164,5 +173,6 @@ void ParamEditorEx::unitChanged(Z::Unit unit)
 {
     // Assign new unit to the param in order to formula can consider it when calculate
     _tmpParam->setValue(Z::Value(_tmpParam->value().value(), unit));
-    _formulaEditor->calculate();
+    if (_formulaEditor)
+        _formulaEditor->calculate();
 }

@@ -28,6 +28,9 @@ public slots:
     void apply();
     void focus();
 
+signals:
+    void applied();
+
 private:
     Z::Parameter *_param, *_tmpParam;
     Z::Formula *_formula = nullptr;

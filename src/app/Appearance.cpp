@@ -11,6 +11,8 @@
 #include "tools/OriHighlighter.h"
 #include "widgets/OriFlatToolBar.h"
 
+#include "qcpl_colors.h"
+
 #include <QApplication>
 #include <QDebug>
 #include <QFile>
@@ -27,6 +29,175 @@
 
 namespace Z {
 namespace Gui {
+
+namespace {
+
+bool isDarkTheme()
+{
+    return AppSettings::instance().darkTheme;
+}
+
+QColor themeColor(const QColor& light, const QColor& dark)
+{
+    return isDarkTheme() ? dark : light;
+}
+
+void applyLightPalette(QApplication* app)
+{
+    app->setPalette(app->style()->standardPalette());
+}
+
+void applyDarkPalette(QApplication* app)
+{
+    QPalette p;
+    const QColor window(0x1f232a);
+    const QColor panel(0x252a32);
+    const QColor panel2(0x2d333d);
+    const QColor text(0xe6eaf0);
+    const QColor muted(0x9aa4b2);
+    const QColor accent(0x4f8fcf);
+    p.setColor(QPalette::Window, window);
+    p.setColor(QPalette::WindowText, text);
+    p.setColor(QPalette::Base, panel);
+    p.setColor(QPalette::AlternateBase, panel2);
+    p.setColor(QPalette::ToolTipBase, panel2);
+    p.setColor(QPalette::ToolTipText, text);
+    p.setColor(QPalette::Text, text);
+    p.setColor(QPalette::Button, panel2);
+    p.setColor(QPalette::ButtonText, text);
+    p.setColor(QPalette::BrightText, Qt::white);
+    p.setColor(QPalette::Highlight, accent);
+    p.setColor(QPalette::HighlightedText, Qt::white);
+    p.setColor(QPalette::Disabled, QPalette::Text, muted);
+    p.setColor(QPalette::Disabled, QPalette::ButtonText, muted);
+    app->setPalette(p);
+}
+
+QString darkStyleSheet()
+{
+    return QStringLiteral(R"(
+QWidget {
+  background-color: #1f232a;
+  color: #e6eaf0;
+  selection-background-color: #4f8fcf;
+  selection-color: #ffffff;
+}
+QWidget:disabled {
+  color: #687180;
+}
+QMainWindow, QDialog, QMdiArea, QSplitter, QScrollArea, QTabWidget::pane {
+  background: #1f232a;
+}
+QFrame, QGroupBox, QTabWidget::pane {
+  border-color: #3b4350;
+}
+QMenuBar, QMenu, QToolBar, QStatusBar {
+  background: #171b21;
+  color: #e6eaf0;
+}
+QMenu::item:selected, QMenuBar::item:selected {
+  background: #4f8fcf;
+  color: white;
+}
+QLineEdit, QTextEdit, QPlainTextEdit, QSpinBox, QDoubleSpinBox, QComboBox,
+QTreeView, QTableView, QListView, QTableWidget, QTreeWidget {
+  background: #252a32;
+  color: #e6eaf0;
+  border: 1px solid #3b4350;
+  selection-background-color: #4f8fcf;
+}
+QHeaderView::section {
+  background: #2d333d;
+  color: #e6eaf0;
+  border: 1px solid #3b4350;
+  padding: 3px;
+}
+QPushButton, QToolButton {
+  background: #2d333d;
+  color: #e6eaf0;
+  border: 1px solid #3b4350;
+  border-radius: 4px;
+  padding: 3px 6px;
+}
+QPushButton:hover, QToolButton:hover {
+  background: #364150;
+  border-color: #4f8fcf;
+}
+QPushButton:pressed, QToolButton:pressed {
+  background: #4f8fcf;
+  color: white;
+}
+QTabBar::tab {
+  background: #171b21;
+  color: #9aa4b2;
+  border: 1px solid #3b4350;
+  padding: 5px 9px;
+}
+QTabBar::tab:selected {
+  background: #252a32;
+  color: #e6eaf0;
+  border-bottom-color: #252a32;
+}
+QSlider::groove:horizontal {
+  height: 5px;
+  background: #171b21;
+  border: 1px solid #3b4350;
+  border-radius: 3px;
+}
+QSlider::handle:horizontal {
+  background: #4f8fcf;
+  border: 1px solid #7fb4e4;
+  width: 14px;
+  margin: -5px 0;
+  border-radius: 7px;
+}
+QScrollBar {
+  background: #171b21;
+}
+QScrollBar::handle {
+  background: #485160;
+  border-radius: 4px;
+}
+)");
+}
+
+} // namespace
+
+QString globalParamColorHtml()
+{
+    return isDarkTheme() ? QStringLiteral("#8ab4f8") : QStringLiteral("#4169e1");
+}
+
+QColor baseColor() { return themeColor(QColor(0xdadbde), QColor(0x1f232a)); }
+QColor selectionColor() { return themeColor(QColor("steelBlue"), QColor(0x4f8fcf)); }
+QColor lightSelectionColor() { return themeColor(QColor(0x9db4c5), QColor(0x2f4f6f)); }
+QColor textColor() { return themeColor(QColor(0x222222), QColor(0xe6eaf0)); }
+QColor mutedTextColor() { return themeColor(QColor(0x777788), QColor(0x9aa4b2)); }
+QColor paperColor() { return themeColor(Qt::white, QColor(0x252a32)); }
+QColor midPaperColor() { return themeColor(QColor(0xf6f6f8), QColor(0x2d333d)); }
+QColor darkPaperColor() { return themeColor(QColor(0xeaebee), QColor(0x171b21)); }
+QColor yellowPaperColor() { return themeColor(QColor(0xfff8dc), QColor(0x4b4524)); }
+
+void applyAppTheme(QApplication* app)
+{
+    if (isDarkTheme())
+        applyDarkPalette(app);
+    else
+        applyLightPalette(app);
+
+    QString styleSheet = Ori::Theme::makeStyleSheet(Ori::Theme::loadRawStyleSheet());
+    if (isDarkTheme())
+        styleSheet += darkStyleSheet();
+    app->setStyleSheet(styleSheet);
+
+    Ori::Theme::setColors({
+        { Ori::Theme::SelectionColor, selectionColor() },
+        { Ori::Theme::PaperColor, paperColor() },
+    });
+    QCPL::setGuiColors({
+        { QCPL::HintLabelColor, mutedTextColor() },
+    });
+}
 
 QString reportStyleSheet()
 {

@@ -69,6 +69,7 @@ void AppSettings::load()
     LOAD_DEF(showBackground, Bool, true);
     LOAD_DEF(useNativeMenuBar, Bool, true);
     LOAD_DEF(useSystemDialogs, Bool, true);
+    LOAD_DEF(darkTheme, Bool, false);
     LOAD_DEF(toolbarIconSizeSmall, Int, 16);
     LOAD_DEF(toolbarIconSizeBig, Int, 24);
 
@@ -151,6 +152,7 @@ void AppSettings::save()
     SAVE(showBackground);
     SAVE(useNativeMenuBar);
     SAVE(useSystemDialogs);
+    SAVE(darkTheme);
 
     s.beginGroup("Options");
     SAVE(editNewElem);

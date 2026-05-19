@@ -11,8 +11,6 @@
 #include "windows/ProjectWindow.h"
 #include "windows/StartWindow.h"
 
-#include "qcpl_colors.h"
-
 #include "helpers/OriTheme.h"
 #include "helpers/OriTools.h"
 #include "tools/OriDebug.h"
@@ -22,7 +20,6 @@
 #include <QFileInfo>
 #include <QCommandLineParser>
 #include <QMessageBox>
-#include <QStyleHints>
 
 #ifndef Q_OS_WIN
 #include <iostream>
@@ -39,13 +36,6 @@ int main(int argc, char* argv[])
     app.setOrganizationName("orion-project.org");
     app.setApplicationVersion(Z::Strs::appVersion());
     app.setStyle("fusion");
-#if (QT_VERSION >= QT_VERSION_CHECK(6, 0, 0))
-    app.styleHints()->setColorScheme(Qt::ColorScheme::Light);
-#endif
-
-    auto p = app.palette();
-    p.setColor(QPalette::AlternateBase, Ori::Color::blend(p.color(QPalette::Button), p.color(QPalette::Highlight), 0.02));
-    app.setPalette(p);
 
     QCommandLineParser parser;
     auto optionHelp = parser.addHelpOption();
@@ -90,14 +80,7 @@ int main(int argc, char* argv[])
 
     // Call `setStyleSheet` after setting loaded
     // to be able to apply custom colors (if they are).
-    app.setStyleSheet(Ori::Theme::makeStyleSheet(Ori::Theme::loadRawStyleSheet()));
-    Ori::Theme::setColors({
-        { Ori::Theme::SelectionColor, Z::Gui::selectionColor() },
-        { Ori::Theme::PaperColor, Z::Gui::paperColor() },
-    });
-    QCPL::setGuiColors({
-        { QCPL::HintLabelColor, Z::Gui::mutedTextColor() },
-    });
+    Z::Gui::applyAppTheme(&app);
 
     // Run a tool if requested
     if (parser.isSet(optionTool))

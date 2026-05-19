@@ -122,7 +122,45 @@ Then enable option `qcustomplotlab_shared` in `rezonator.pro` and rebuild the ap
 
 Use *Qt Creator IDE* to do dev builds. Just open project file `CMakeLists.txt` in the IDE and configure it to use some of the installed Qt-kits. Any of modern Qt 5.15.2+ kits should suit.
 
-Target file is `bin/rezonator` (Linux), `bin/rezonator.app` (MacOS), or `bin\rezonator.exe` (Windows). 
+Target file is `bin/rezonator` (Linux), `bin/rezonator.app` (MacOS), or `bin\rezonator.exe` (Windows).
+
+### Windows quick build steps
+
+1. Install prerequisites:
+   - Visual Studio 2022 with "Desktop development with C++"
+   - Qt 5.15.2 (MSVC 2019 64-bit kit) or newer compatible Qt kit
+   - CMake
+   - vcpkg
+2. Clone repository and init submodules:
+
+```bash
+git clone https://github.com/orion-project/rezonator2
+cd rezonator2
+git submodule init
+git submodule update
+```
+
+3. Install dependencies via vcpkg (in repository root):
+
+```bash
+vcpkg install
+```
+
+4. Configure in Qt Creator:
+   - Open `CMakeLists.txt`
+   - Select MSVC Qt kit
+   - Add CMake option:
+
+```text
+-DCMAKE_TOOLCHAIN_FILE:FILEPATH=<VCPKG_ROOT>/scripts/buildsystems/vcpkg.cmake
+```
+
+5. Build and run from Qt Creator (Debug or Release).
+6. Executable output:
+
+```text
+bin\rezonator.exe
+```
 
 <!--
 ## Release build

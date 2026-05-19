@@ -6,6 +6,7 @@
 #include "../app/ProjectOperations.h"
 #include "../app/PersistentState.h"
 #include "../core/Format.h"
+#include "../io/SchemaWriterJson.h"
 #include "../math/RoundTripCalculator.h"
 #include "../tools/CalculatorWindow.h"
 #include "../tools/GaussCalculatorWindow.h"
@@ -16,11 +17,13 @@
 #include "CustomCodeWindow.h"
 #include "CustomElemsWindow.h"
 #include "CustomFuncsWindow.h"
+#include "DesignCheckWindow.h"
 #include "ElemFormulaWindow.h"
 #include "MemoWindow.h"
 #include "PlotWindow.h"
 #include "ProtocolWindow.h"
 #include "PumpWindow.h"
+#include "RezoAIWindow.h"
 #include "SchemaParamsWindow.h"
 #include "SchemaViewWindow.h"
 #include "WindowsManager.h"
@@ -29,6 +32,7 @@
 #include "helpers/OriWidgets.h"
 #include "helpers/OriWindows.h"
 #include "tools/OriMruList.h"
+#include "tools/OriWaitCursor.h"
 #include "widgets/OriMruMenu.h"
 #include "widgets/OriMdiToolBar.h"
 #include "widgets/OriPopupMessage.h"
@@ -39,6 +43,7 @@
 #include <QClipboard>
 #include <QCloseEvent>
 #include <QDir>
+#include <QFileDialog>
 #include <QFormLayout>
 #include <QLabel>
 #include <QMenu>
@@ -156,6 +161,7 @@ void ProjectWindow::createActions()
     actnFileSave = A_(tr("Save"), _operations, SLOT(saveSchemaFile()), ":/toolbar/save", QKeySequence::Save);
     actnFileSaveAs = A_(tr("Save As..."), _operations, SLOT(saveSchemaFileAs()), nullptr, QKeySequence::SaveAs);
     actnFileSaveCopy = A_(tr("Save Copy..."), _operations, SLOT(saveSchemaFileCopy()));
+    actnFileExportJson = A_(tr("Export JSON..."), this, SLOT(exportSchemaJson()));
     actnFileLambda = A_(tr("Change Wavelength..."), _operations, SLOT(setupWavelength()), ":/toolbar/wavelength", Qt::Key_F10);
     actnFileTripType = A_(tr("Change Trip Type..."), _operations, SLOT(setupTripType()));
     actnFilePump = A_(tr("Setup Input Beam..."), _operations, SLOT(setupPump()), ":/toolbar/pump_edit", Qt::Key_F9);
@@ -171,6 +177,10 @@ void ProjectWindow::createActions()
     actnEditCopy = A_(tr("Copy"), _mdiArea, SLOT(editableChild_Copy()), ":/toolbar/copy", QKeySequence::Copy);
     actnEditPaste = A_(tr("Paste"), _mdiArea, SLOT(editableChild_Paste()), ":/toolbar/paste", QKeySequence::Paste);
     actnEditSelectAll = A_(tr("Select All"), _mdiArea, SLOT(editableChild_SelectAll()), nullptr, QKeySequence::SelectAll);
+
+    actnViewDarkTheme = A_(tr("Dark Theme"), this, SLOT(toggleDarkTheme(bool)));
+    actnViewDarkTheme->setCheckable(true);
+    actnViewDarkTheme->setChecked(AppSettings::instance().darkTheme);
 
     actnFuncRoundTrip = A_(tr("Round-Trip Matrix"), _calculations, SLOT(funcRoundTrip()), ":/toolbar/func_round_trip");
     actnFuncMatrixMult = A_(tr("Multiply Selected"), _calculations, SLOT(funcMatrixMult()));
@@ -196,6 +206,8 @@ void ProjectWindow::createActions()
     actnToolFlipSchema = A_(tr("Flip Schema..."), this, SLOT(flipSchema()));
     actnSettings = A_(tr("Settings..."), this, SLOT(showSettings()), ":/toolbar/settings");
     actnToolAdjust = A_(tr("Adjustment"), this, SLOT(showAdjustment()), ":/toolbar/adjust");
+    actnToolDesignCheck = A_(tr("Design Checklist"), this, SLOT(showDesignCheck()), ":/toolbar/adjust");
+    actnToolRezoAI = A_(tr("Chat with RezoAI"), this, SLOT(showRezoAI()), ":/toolbar/adjust");
     actnToolGrinLens = A_(tr("GRIN Lens Assessment"), this, SLOT(showGrinLens()), ":/toolbar/grin");
     actnToolLensmaker = A_(tr("Lensmaker"), this, SLOT(showLensmaker()), ":/window_icons/lens");
     actnToolIris = A_(tr("Iris"), this, SLOT(showIris()), ":/toolbar/iris");
@@ -232,7 +244,7 @@ void ProjectWindow::createMenuBar()
 
     menuFile = Ori::Gui::menu(tr("File"), this,
         { actnFileNew, actnFileOpen, actnFileOpenExample, _mruMenu, nullptr, actnFileSave,
-          actnFileSaveAs, actnFileSaveCopy, nullptr, actnFilePrint, actnFilePrintPreview, nullptr,
+          actnFileSaveAs, actnFileSaveCopy, actnFileExportJson, nullptr, actnFilePrint, actnFilePrintPreview, nullptr,
           actnFileProps, actnFileTripType, actnFileLambda, actnFilePump, actnFileSummary, nullptr, actnFileExit });
 
     menuEdit = new QMenu(tr("Edit"), this);
@@ -251,7 +263,7 @@ void ProjectWindow::createMenuBar()
         });
 
     menuUtils = Ori::Gui::menu(tr("Utils", "Menu title"), this,
-        { actnToolFlipSchema, nullptr, actnToolAdjust });
+        { actnToolFlipSchema, nullptr, actnToolAdjust, actnToolDesignCheck, nullptr, actnToolRezoAI });
 
     menuTools = Ori::Gui::menu(tr("Tools", "Menu title"), this,
         { actnToolsGaussCalc, actnToolsCalc, actnToolsCustomElems, actnToolsCustomFuncs, actnToolGrinLens, actnToolLensmaker,
@@ -280,6 +292,7 @@ void ProjectWindow::createToolBars()
         actnFuncStabMap, actnFuncStabMap2d, actnFuncBeamVariation, nullptr,
         actnFuncCaustic, actnFuncMultirangeCaustic, actnFuncMultibeamCaustic, actnFuncBeamParamsAtElems, nullptr,
         actnFuncRepRate, nullptr, actnWndParams, actnWndPumps, actnWndMemos, nullptr, actnToolAdjust, nullptr,
+        actnToolRezoAI, nullptr,
         actnToolsGaussCalc, actnToolsCalc, actnToolGrinLens, //actnToolIris
     }, true));
 
@@ -365,13 +378,17 @@ void ProjectWindow::updateMenuBar()
 
     // Update View menu
     menuView->clear();
-    bool hasViewActions = false;
+    menuView->addAction(actnViewDarkTheme);
+    bool hasViewActions = true;
     if (child)
+    {
+        menuView->addSeparator();
         for (auto& item : child->menuItems_View())
         {
             item.addTo(menuView);
             hasViewActions = true;
         }
+    }
     //menuView->addMenu(_langsMenu); TODO: move to settings
     if (AppSettings::instance().isDevMode) {
         menuView->addSeparator();
@@ -560,6 +577,16 @@ void ProjectWindow::showAdjustment()
     AdjustmentWindow::adjust(schema(), nullptr);
 }
 
+void ProjectWindow::showDesignCheck()
+{
+    _mdiArea->appendChild(DesignCheckWindow::create(schema()));
+}
+
+void ProjectWindow::showRezoAI()
+{
+    _mdiArea->appendChild(RezoAIWindow::create(schema()));
+}
+
 void ProjectWindow::showLensmaker()
 {
     LensmakerWindow::showWindow();
@@ -568,6 +595,31 @@ void ProjectWindow::showLensmaker()
 void ProjectWindow::showIris()
 {
     IrisWindow::showWindow();
+}
+
+void ProjectWindow::toggleDarkTheme(bool on)
+{
+    AppSettings::instance().darkTheme = on;
+    AppSettings::instance().save();
+    Z::Gui::applyAppTheme(qApp);
+}
+
+void ProjectWindow::exportSchemaJson()
+{
+    auto fileName = QFileDialog::getSaveFileName(this,
+        tr("Export Schema as JSON"),
+        QString(),
+        tr("JSON Files (*.json)"));
+    if (fileName.isEmpty()) return;
+
+    SchemaWriterJson writer(schema());
+    {
+        Ori::WaitCursor wc;
+        writer.writeToFile(fileName);
+    }
+
+    if (!writer.report().isEmpty())
+        Ori::Dlg::error(tr("There are messages while exporting schema:\n\n%1").arg(writer.report().str()));
 }
 
 //------------------------------------------------------------------------------

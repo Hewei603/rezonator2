@@ -45,6 +45,7 @@ public:
     bool elemAutoLabelPasted; ///< Automatically generate labels for pasted elements.
     bool pumpAutoLabel;       ///< Automatically generate labels for new pumps.
     bool useNativeMenuBar;    ///< Use menu bar specfic to Ubuntu Unity or MacOS (on sceern's top).
+    bool darkTheme;           ///< Use dark application theme.
     bool showProtocolAtStart; ///< Open protocol window just after application started.
     double plotSafeMarginsPercentX; ///< Extra space around graphs when plot limits are fitted to graphs.
                                     ///< Set as fraction of limits range: `(max - min) * plotSafeMargins/100`.

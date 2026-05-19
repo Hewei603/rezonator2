@@ -10,6 +10,7 @@
 QT_BEGIN_NAMESPACE
 class QCheckBox;
 class QLabel;
+class QSlider;
 QT_END_NAMESPACE
 
 class ValueEdit;
@@ -170,12 +171,19 @@ private:
     bool _checkChanges;
     bool _useExpression;
     QString _oldError;
+    QSlider *_slider = nullptr;
+    double _sliderMin = 0;
+    double _sliderMax = 0;
+    bool _updatingSlider = false;
 
     void linkToGlobalParameter();
     void showValue(Z::Parameter *param, bool ignoreExpr);
     void setIsLinked(bool on);
     void editorKeyPressed(int key);
     void unitChangedRaw(Z::Unit unit);
+    void updateSliderRange();
+    void updateSliderFromValue();
+    void sliderValueChanged(int value);
 };
 
 

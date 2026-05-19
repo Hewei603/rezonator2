@@ -77,6 +77,15 @@ public:
     /// Returns string representation of parameter.
     virtual QString str() const = 0;
 
+    bool hasMin() const { return _hasMin; }
+    bool hasMax() const { return _hasMax; }
+    double minSi() const { return _minSi; }
+    double maxSi() const { return _maxSi; }
+    void setMinSi(double value) { _minSi = value; _hasMin = true; }
+    void setMaxSi(double value) { _maxSi = value; _hasMax = true; }
+    void clearMin() { _hasMin = false; }
+    void clearMax() { _hasMax = false; }
+
     /// Returns user-friendly string representation of parameter.
     virtual QString displayStr() const { return str(); }
 
@@ -123,6 +132,10 @@ protected:
 protected:
     QString _alias, _label, _name, _description, _category;
     bool _visible = true;
+    bool _hasMin = false;
+    bool _hasMax = false;
+    double _minSi = 0;
+    double _maxSi = 0;
     QVector<ParameterListener*> _listeners;
 };
 
@@ -319,6 +332,10 @@ public:
         this->_description = other->_description;
         this->_category = other->_category;
         this->_visible = other->_visible;
+        this->_hasMin = other->_hasMin;
+        this->_hasMax = other->_hasMax;
+        this->_minSi = other->_minSi;
+        this->_maxSi = other->_maxSi;
         // Do not assign listeners
     }
     

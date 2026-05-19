@@ -1,45 +1,259 @@
-# reZonator
+# reZonator / RezoAI
 
-## About
+## English
 
-[reZonator](http://rezonator.orion-project.org) a powerful cross-platform software for designing laser resonators and calculating light beam propagation (as Gaussian as ray vectors) in complex optical systems, not only resonators but also single-pass systems. It is [proven](http://rezonator.orion-project.org/?page=citation) to be useful by many people around the globe.
+### About
 
-It's written by a professional programmer with many years of experience having a classical scientific background. Initially, it was done as a working tool for internal usage. So we know what we want from the tool and implement it as it would be convenient to use. Sure, different people have different understandings of what “convenience” means and different needs for features. So [suggestions and bug reports](https://github.com/orion-project/rezonator2/issues) are welcomed, and especially bug reports 🫣😀
+This repository is a modified version of **reZonator**, an open-source, cross-platform application for designing laser resonators and calculating Gaussian beam / ray-vector propagation in optical systems.
 
-## Download
+This fork adds:
 
-See project's [Home page](http://rezonator.orion-project.org) or GitHub [Releases](https://github.com/orion-project/rezonator2/releases) page for binary packages for Windows, Linux, and macOS. See [build instructions](./docs/build.md) for building from source code.
+- Dark / light theme switching from `View -> Dark Theme`
+- Slider-based parameter editing for schema parameters
+- Live recalculation while parameters are adjusted
+- `Chat with RezoAI`, an experimental AI-provider window for assisted resonator design and tuning
+- A guarded `Schemas/` workflow: RezoAI only modifies `.rez` files opened from the repository-level `Schemas` folder
 
-**Windows:** If you encounter an error about missing DLL files (such as `MSVCP140.dll`), you may need to install the Microsoft Visual C++ Redistributable packages. Download the latest version from the official [Microsoft page](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist).
+The original reZonator project is available at:
 
-## Motivation
+- Website: http://rezonator.orion-project.org
+- Upstream repository: https://github.com/orion-project/rezonator2
 
-Despite the number of good [examples](https://www.scilab.org), in the professional scientific software today there is still an ancient trend for wasting users's money even if the functions they offer are rather generic and straightforward and well-described in the literature. These days, most of such calculations could be carried out by a good student using just [Python](https://www.python.org). Python and its [libraries](https://numpy.org) are extremely powerful and [open-source](https://opensource.org), and it is a great example of in what direction software development, even commercial, goes in the modern world. Unlike commercial scientific software, it opens its internals and encourages users to learn and enhance, [almost](https://en.wikipedia.org/wiki/GNU_General_Public_License) not requesting anything back. This project follows the same open source principle. It tries to bring at least a bit of the same level of openness to the world of “scientific” software. It just offers you conventional, well-known [approaches](https://en.wikipedia.org/wiki/Ray_transfer_matrix_analysis), wrapping them into a convenient interface, not pretending it implements some “patented” algorithms that “only we know how to do, and we will keep it a secret.” Everyone can go to the sources, check the correctness, implement their own functions, or enhance the existing ones. It doesn't intend to offer all the features that paid monsters have, but to offer enough to help and be useful.
+### RezoAI
 
-## Features
+Open a `.rez` file from the `Schemas/` folder, then use `Utils -> Chat with RezoAI`.
 
-- **Optical systems:** reZonator supports different [optical system types](http://rezonator.orion-project.org/help/trip_type.html) — standing wave laser cavities and running wave (ring) resonators, as well as conventional single-pass systems, e.g., pump roads or beam expanders. The M² beam quality factor also is taken into account for single-pass systems.
+The RezoAI window can send the current optical schema context to an OpenAI-compatible chat-completions provider. The context includes:
 
-- **Optical elements:** programs' [elements catalog](http://rezonator.orion-project.org/help/elements.html) contains many essential optical elements — ranges, lenses, mirrors, crystals, and many more. The ABCD ray matrix algorithm is used for simulation of optical elements, so you also can define your own element by providing its matrix.
+- Current `.rez` file path
+- Schema type
+- Wavelength
+- Elements and parameters
+- Stability status
+- Live beam-radius calculation results
 
-- :new: :fire: With **Custom elements** you can provide formulas for [computing matrices](http://rezonator.orion-project.org/help/matrix/ElemFormula.html) from element's parameters and create your own optical components that are not presented in the standard library.
+The AI provider is expected to return structured JSON actions. The application validates and applies those actions to the current in-memory schema, then triggers recalculation so open plots such as caustic and stability maps can update.
 
-- :new: :fire: **Custom parameters** allow you to extend elements with additional [user-defined parameters](http://rezonator.orion-project.org/help/custom_params.html) beyond their standard built-in parameters which is useful when you need to track or calculate additional properties specific to your optical system.
+Supported action types currently include:
 
-- **Unrestricted design:** the app doesn't calculate any particular optical geometry. Instead, it is possible to construct an arbitrary optical system from proposed or user-defined optical elements. reZonator automatically creates a [rendition](http://rezonator.orion-project.org/help/layout.html) of the system under investigation — almost as if you could sketch it on a paper sheet or your drawing board.
+- `set_param`
+- `add_element`
+- `delete_element`
+- `set_trip_type`
+- `evaluate`
 
-- **Stability maps:** for advanced system optimization, reZonator can compute cavity stability maps against values of [one](http://rezonator.orion-project.org/help/func_stabmap.html) or [two](http://rezonator.orion-project.org/help/func_stabmap_2d.html) parameters of any element. Also, automatic computation of stability boundaries is provided.
+Provider configuration can be entered in the RezoAI window:
 
-- **Wavefront calculation:** reZonator can plot the size and the wavefront curvature radius of the Gaussian beam over [one](http://rezonator.orion-project.org/help/func_caustic.html) or a [few](http://rezonator.orion-project.org/help/func_caustic_mr.html) elements, astigmatism also taken into account. It is possible to compute beam size at any position inside the system. Automatic determination of the position and size of the waist at an element where it is, calculation of the radius of diffractive divergence, and other parameters of the [Gaussian beam](http://rezonator.orion-project.org/help/calc_gauss.html) are provided.
+- Provider URL
+- Model
+- API Key
 
-- :new: :fire: **Custom functions** provide a powerful way to extend reZonator's capabilities by writing your own Python code to analyze optical schemas, perform specialized calculations, and visualize results in ways that suit your specific needs.
+The API key field is hidden by default and can be shown or hidden with the `Show / Hide` button.
 
-- **Tuning:** the [adjustment]((http://rezonator.orion-project.org/help/adjust.html)) tool allows you to gradually change any parameter of any element — just like you rotate a screw of some mirror mount or a translating stage. Any results are instantly recalculated while the parameter value is changed.
+You can also provide defaults through environment variables:
 
-- **Parametric design:** [global parameters](http://rezonator.orion-project.org/help/params_window.html) can interconnect different elements; parameter values given by custom formulas allow you to construct a dynamic and parameterized system.
+```text
+REZOAI_BASE_URL
+REZOAI_MODEL
+REZOAI_API_KEY
+```
 
-- **And more:** other convenient and useful tools and functions are also available: [repetition rate](http://rezonator.orion-project.org/help/func_reprate.html), [beam parameters](http://rezonator.orion-project.org/help/func_beamdata.html) at all elements, misalignments of elements (via custom scripts), [“freezing”](http://rezonator.orion-project.org/help/func_freeze.html) results, full plot format customization, copying results to the clipboard, and more…
+If no API key is configured, RezoAI uses a limited local fallback and does not perform real model-driven optimization.
 
-##
+### Building From Source
 
-![Main Window](./img/main_window_2.1.1.png)
+This project is intended to be built from source. Build artifacts such as `bin/`, `build/`, Qt DLLs, and local IDE files should generally not be committed to the source repository.
+
+Windows build prerequisites:
+
+- Visual Studio with Desktop C++ tools
+- Qt 5.15.2 MSVC 2019 64-bit kit
+- CMake
+- vcpkg
+
+Example Windows Release build:
+
+```powershell
+cmd.exe /d /c 'call "C:\Program Files\Microsoft Visual Studio\18\Community\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64 && cmake -S . -B build\msvc-release-qt5compat -G "NMake Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=C:\Qt\5.15.2\msvc2019_64 -DCMAKE_TOOLCHAIN_FILE=C:\vcpkg\scripts\buildsystems\vcpkg.cmake && cmake --build build\msvc-release-qt5compat --config Release'
+```
+
+Deploy Qt runtime files for local testing:
+
+```powershell
+& C:\Qt\5.15.2\msvc2019_64\bin\windeployqt.exe --release bin\rezonator.exe
+```
+
+Output executable:
+
+```text
+bin\rezonator.exe
+```
+
+See also:
+
+```text
+docs/build.md
+```
+
+### Repository Hygiene
+
+Recommended to commit:
+
+- `src/`
+- `libs/` submodule references
+- `help/`
+- `img/`
+- `docs/`
+- `CMakeLists.txt`
+- `README.md`
+- `LICENSE`
+- `vcpkg.json`
+- `Schemas/` if you want to provide example `.rez` files
+
+Recommended not to commit:
+
+- `bin/`
+- `build/`
+- `.qtcreator/`
+- `vcpkg_installed/`
+- Generated DLLs
+- Local settings
+- API keys
+
+### License
+
+This project is distributed under the **GNU General Public License v3.0**. See `LICENSE`.
+
+If you publish modified source code, keep the GPLv3 license and preserve upstream copyright/license notices.
+
+---
+
+## 中文
+
+### 项目简介
+
+这个仓库是 **reZonator** 的修改版。reZonator 是一个开源、跨平台的激光谐振腔设计与光束传播计算软件，可以用于高斯光束、光线矢量、谐振腔和单程光路系统分析。
+
+这个版本新增了：
+
+- 亮色 / 暗色主题切换：`View -> Dark Theme`
+- Schema 参数滑动条编辑
+- 参数调整时实时重新计算
+- `Chat with RezoAI` 实验性 AI-provider 窗口，用于辅助搭建谐振腔和调参
+- 受保护的 `Schemas/` 工作流：RezoAI 只会修改从仓库根目录 `Schemas` 文件夹打开的 `.rez` 文件
+
+原始 reZonator 项目：
+
+- 官网：http://rezonator.orion-project.org
+- 上游仓库：https://github.com/orion-project/rezonator2
+
+### RezoAI 使用方式
+
+先把 `.rez` 文件放到仓库根目录的 `Schemas/` 文件夹，然后从软件里打开这个文件，再进入：
+
+```text
+Utils -> Chat with RezoAI
+```
+
+RezoAI 窗口会把当前光路上下文发送给兼容 OpenAI chat-completions 格式的 provider。上下文包括：
+
+- 当前 `.rez` 文件路径
+- Schema 类型
+- 波长
+- 元件和参数
+- 稳定性状态
+- 实时光斑半径计算结果
+
+AI provider 需要返回结构化 JSON 动作。程序会验证这些动作，然后应用到当前内存中的 schema，并触发重新计算，使已经打开的 caustic、stability map 等图可以刷新。
+
+当前支持的动作类型：
+
+- `set_param`
+- `add_element`
+- `delete_element`
+- `set_trip_type`
+- `evaluate`
+
+RezoAI 窗口中可以配置：
+
+- Provider URL
+- Model
+- API Key
+
+API Key 默认隐藏，可以通过 `Show / Hide` 按钮显示或隐藏。
+
+也可以通过环境变量配置默认值：
+
+```text
+REZOAI_BASE_URL
+REZOAI_MODEL
+REZOAI_API_KEY
+```
+
+如果没有配置 API Key，RezoAI 只会使用有限的本地保底逻辑，不会进行真正的大模型自动优化。
+
+### 从源码编译
+
+这个仓库建议作为源码项目开源。`bin/`、`build/`、Qt DLL、本地 IDE 配置等构建产物一般不应该提交到源码仓库。
+
+Windows 编译依赖：
+
+- Visual Studio C++ 桌面开发工具
+- Qt 5.15.2 MSVC 2019 64-bit
+- CMake
+- vcpkg
+
+Windows Release 编译示例：
+
+```powershell
+cmd.exe /d /c 'call "C:\Program Files\Microsoft Visual Studio\18\Community\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64 && cmake -S . -B build\msvc-release-qt5compat -G "NMake Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=C:\Qt\5.15.2\msvc2019_64 -DCMAKE_TOOLCHAIN_FILE=C:\vcpkg\scripts\buildsystems\vcpkg.cmake && cmake --build build\msvc-release-qt5compat --config Release'
+```
+
+本地运行前部署 Qt 运行库：
+
+```powershell
+& C:\Qt\5.15.2\msvc2019_64\bin\windeployqt.exe --release bin\rezonator.exe
+```
+
+编译后的可执行文件：
+
+```text
+bin\rezonator.exe
+```
+
+更多构建说明见：
+
+```text
+docs/build.md
+```
+
+### 开源提交建议
+
+建议提交：
+
+- `src/`
+- `libs/` 子模块引用
+- `help/`
+- `img/`
+- `docs/`
+- `CMakeLists.txt`
+- `README.md`
+- `LICENSE`
+- `vcpkg.json`
+- `Schemas/`，如果你想提供示例 `.rez` 文件
+
+建议不要提交：
+
+- `bin/`
+- `build/`
+- `.qtcreator/`
+- `vcpkg_installed/`
+- 生成的 DLL
+- 本地设置
+- API Key
+
+### 许可证
+
+本项目使用 **GNU General Public License v3.0**。详见 `LICENSE`。
+
+如果你发布修改后的源码，需要继续保留 GPLv3 许可证，并保留上游项目的版权和许可证声明。
